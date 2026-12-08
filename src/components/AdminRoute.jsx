@@ -7,7 +7,7 @@ export default function AdminRoute({ children }) {
   // Wait while Supabase checks the current session
   if (authLoading || (session && !profile)) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F5F7FA]">
+      <div className="flex min-h-screen items-center justify-center app-workspace-bg">
         <p className="text-sm font-medium text-slate-500">
           Verifying administrator access...
         </p>

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 
 import { toast } from 'sonner';
+import WorkspaceBackdrop from './WorkspaceBackdrop';
 
 export function Sidebar({ children }) {
 
@@ -262,7 +263,8 @@ export function Sidebar({ children }) {
 
 
       {/* Page content */}
-      <main className="flex-1 min-w-0">
+      <main className="relative flex-1 min-w-0 isolate app-workspace-bg">
+        <WorkspaceBackdrop />
 
         <div className="max-w-7xl mx-auto p-8">
 
