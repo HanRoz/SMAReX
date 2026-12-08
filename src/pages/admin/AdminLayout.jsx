@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { userAuth } from "../../context/AuthContext";
 import WorkspaceBackdrop from "../../components/WorkspaceBackdrop";
+import UploadStatusFloating from "../../components/UploadStatusFloating";
 
 const navItems = [
   {
@@ -256,6 +257,8 @@ export function AdminLayout({ children }) {
           {children}
         </main>
       </div>
+
+      <UploadStatusFloating />
     </div>
   );
 }

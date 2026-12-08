@@ -19,6 +19,7 @@ import {
 
 import { toast } from 'sonner';
 import WorkspaceBackdrop from './WorkspaceBackdrop';
+import UploadStatusFloating from './UploadStatusFloating';
 
 export function Sidebar({ children }) {
 
@@ -273,6 +274,8 @@ export function Sidebar({ children }) {
         </div>
 
       </main>
+
+      <UploadStatusFloating />
 
     </div>
   );

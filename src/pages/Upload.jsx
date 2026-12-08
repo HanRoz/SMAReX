@@ -26,8 +26,8 @@ import {
 import { Textarea } from "../assets/ui/textarea";
 import { Sidebar } from "../components/sidebar";
 
+import { useUpload } from "../context/UploadContext";
 import {
-  uploadResource,
   validateDocument,
   validateThumbnail,
 } from "../services/resourceService";
@@ -59,15 +59,19 @@ export default function Upload() {
   const [thumbnailPreview, setThumbnailPreview] = useState(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const [scanResult, setScanResult] = useState(null);
-  const [scanProgress, setScanProgress] = useState("");
-  const [uploadError, setUploadError] = useState("");
+
+  const {
+    isUploading,
+    scanProgress,
+    scanResult,
+    uploadError,
+    activeFileInfo,
+    startUpload,
+    resetUploadState,
+  } = useUpload();
 
   const resetScan = () => {
-    setScanResult(null);
-    setUploadError("");
-    setScanProgress("");
+    resetUploadState();
     setSelectedFile(null);
 
     if (fileInputRef.current) {
@@ -99,9 +103,7 @@ export default function Upload() {
     try {
       validateDocument(file);
 
-      setScanResult(null);
-      setUploadError("");
-      setScanProgress("");
+      resetUploadState();
       setSelectedFile(file);
 
       toast.success(`Selected: ${file.name}`);
@@ -152,41 +154,11 @@ export default function Upload() {
 
     if (isUploading) return;
 
-    setIsUploading(true);
-    setScanResult(null);
-    setUploadError("");
-    setScanProgress("Uploading file for security scanning...");
-
-    try {
-      const resource = await uploadResource({
-        file: selectedFile,
-        thumbnail: selectedThumbnail,
-        ...formData,
-
-        // Receives progress updates from VirusTotal scanning.
-        onScanProgress: (message) => {
-          setScanProgress(message);
-        },
-      });
-
-      setScanResult(resource.virusTotal);
-      setScanProgress("");
-
-      toast.success("Resource uploaded successfully!");
-    } catch (error) {
-      console.error("Upload failed:", error);
-
-      if (error.details) {
-        setScanResult(error.details);
-        setUploadError("");
-      } else {
-        setUploadError(error.message || "Upload failed.");
-        toast.error(error.message || "Upload failed.");
-      }
-    } finally {
-      setIsUploading(false);
-      setScanProgress("");
-    }
+    await startUpload({
+      file: selectedFile,
+      thumbnail: selectedThumbnail,
+      ...formData,
+    });
   };
 
   const isBlocked =
@@ -302,7 +274,7 @@ export default function Upload() {
                     File scanned
                   </dt>
                   <dd className="mt-1 break-all font-medium">
-                    {selectedFile?.name || "Selected file"}
+                    {selectedFile?.name || activeFileInfo?.name || "Selected file"}
                   </dd>
                 </div>
 
@@ -311,8 +283,8 @@ export default function Upload() {
                     File size
                   </dt>
                   <dd className="mt-1 font-medium">
-                    {selectedFile
-                      ? `${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB`
+                    {(selectedFile || activeFileInfo)
+                      ? `${((selectedFile || activeFileInfo).size / (1024 * 1024)).toFixed(2)} MB`
                       : "Unavailable"}
                   </dd>
                 </div>
@@ -440,14 +412,28 @@ export default function Upload() {
                   Upload another document
                 </Button>
               ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => navigate("/profile")}
-                >
-                  View my resources
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => {
+                      resetScan();
+                      navigate("/profile");
+                    }}
+                  >
+                    View my resources
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1"
+                    onClick={resetScan}
+                  >
+                    <UploadIcon className="mr-2 h-4 w-4" />
+                    Upload another
+                  </Button>
+                </>
               )}
             </div>
           </section>
@@ -817,8 +803,8 @@ export default function Upload() {
                     </p>
 
                     <p className="mt-1">
-                      Please wait while we check and upload your document.
-                      Do not close or refresh this page.
+                      You can browse other pages while we scan and upload
+                      your document. Please do not close or refresh the browser tab.
                     </p>
                   </div>
                 </div>
