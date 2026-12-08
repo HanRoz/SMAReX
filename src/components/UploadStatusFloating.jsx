@@ -84,7 +84,7 @@ export default function UploadStatusFloating() {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-5 right-5 z-40 flex w-[calc(100vw-2.5rem)] max-w-sm items-center gap-3 rounded-xl border bg-white/95 p-3.5 shadow-lg backdrop-blur-md ${border}`}
+      className={`fixed bottom-3 left-3 right-3 z-40 flex items-center gap-3 rounded-xl border bg-white/95 p-3 shadow-lg backdrop-blur-md sm:bottom-5 sm:left-auto sm:right-5 sm:w-full sm:max-w-sm sm:p-3.5 ${border}`}
     >
       <div
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${iconBg}`}

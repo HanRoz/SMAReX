@@ -184,13 +184,13 @@ export default function Upload() {
 
   return (
     <Sidebar>
-      <div className="max-w-2xl mx-auto space-y-6">
+      <div className="max-w-2xl mx-auto space-y-5 sm:space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold mb-2">
+          <h1 className="text-xl sm:text-2xl font-semibold mb-1.5 sm:mb-2">
             Upload Resource
           </h1>
 
-          <p className="text-muted-foreground">
+          <p className="text-sm sm:text-base text-muted-foreground">
             Share your academic materials with fellow IIUM students
           </p>
         </div>
@@ -198,7 +198,7 @@ export default function Upload() {
         {scanResult ? (
           <section
             aria-live="polite"
-            className={`bg-card border rounded-lg p-6 shadow-sm ${
+            className={`bg-card border rounded-lg p-4 sm:p-6 shadow-sm ${
               isMalicious
                 ? "border-red-300"
                 : isSuspicious
@@ -438,8 +438,8 @@ export default function Upload() {
             </div>
           </section>
         ) : (
-          <div className="bg-card border border-border rounded-lg p-6 shadow-sm">
-            <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="bg-card border border-border rounded-lg p-4 sm:p-6 shadow-sm">
+            <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
 
               {/* Resource Title */}
               <div className="space-y-2">
@@ -577,7 +577,7 @@ export default function Upload() {
                     setIsDragging(false);
                   }}
                   onDrop={handleDrop}
-                  className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+                  className={`border-2 border-dashed rounded-lg p-5 sm:p-8 text-center transition-colors ${
                     isUploading
                       ? "opacity-60 cursor-not-allowed"
                       : "cursor-pointer"
@@ -671,7 +671,7 @@ export default function Upload() {
                     onClick={() =>
                       thumbnailInputRef.current?.click()
                     }
-                    className="w-full border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-primary transition-colors disabled:opacity-50"
+                    className="w-full border-2 border-dashed border-border rounded-lg p-4 sm:p-6 text-center hover:border-primary transition-colors disabled:opacity-50"
                   >
                     <UploadIcon className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
 

@@ -305,8 +305,8 @@ const Profile = () => {
                 <div className="
                 flex
                 flex-col
+                items-center
                 sm:flex-row
-                sm:items-center
                 gap-2
                 mb-4
               ">
