@@ -9,6 +9,7 @@ const PrivateRoute = ({ children }) => {
 
       <div className="
         min-h-screen
+        app-workspace-bg
         flex
         items-center
         justify-center

@@ -26,8 +26,8 @@ import {
 import { Textarea } from "../assets/ui/textarea";
 import { Sidebar } from "../components/sidebar";
 
+import { useUpload } from "../context/UploadContext";
 import {
-  uploadResource,
   validateDocument,
   validateThumbnail,
 } from "../services/resourceService";
@@ -59,15 +59,19 @@ export default function Upload() {
   const [thumbnailPreview, setThumbnailPreview] = useState(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const [scanResult, setScanResult] = useState(null);
-  const [scanProgress, setScanProgress] = useState("");
-  const [uploadError, setUploadError] = useState("");
+
+  const {
+    isUploading,
+    scanProgress,
+    scanResult,
+    uploadError,
+    activeFileInfo,
+    startUpload,
+    resetUploadState,
+  } = useUpload();
 
   const resetScan = () => {
-    setScanResult(null);
-    setUploadError("");
-    setScanProgress("");
+    resetUploadState();
     setSelectedFile(null);
 
     if (fileInputRef.current) {
@@ -99,9 +103,7 @@ export default function Upload() {
     try {
       validateDocument(file);
 
-      setScanResult(null);
-      setUploadError("");
-      setScanProgress("");
+      resetUploadState();
       setSelectedFile(file);
 
       toast.success(`Selected: ${file.name}`);
@@ -152,41 +154,11 @@ export default function Upload() {
 
     if (isUploading) return;
 
-    setIsUploading(true);
-    setScanResult(null);
-    setUploadError("");
-    setScanProgress("Uploading file for security scanning...");
-
-    try {
-      const resource = await uploadResource({
-        file: selectedFile,
-        thumbnail: selectedThumbnail,
-        ...formData,
-
-        // Receives progress updates from VirusTotal scanning.
-        onScanProgress: (message) => {
-          setScanProgress(message);
-        },
-      });
-
-      setScanResult(resource.virusTotal);
-      setScanProgress("");
-
-      toast.success("Resource uploaded successfully!");
-    } catch (error) {
-      console.error("Upload failed:", error);
-
-      if (error.details) {
-        setScanResult(error.details);
-        setUploadError("");
-      } else {
-        setUploadError(error.message || "Upload failed.");
-        toast.error(error.message || "Upload failed.");
-      }
-    } finally {
-      setIsUploading(false);
-      setScanProgress("");
-    }
+    await startUpload({
+      file: selectedFile,
+      thumbnail: selectedThumbnail,
+      ...formData,
+    });
   };
 
   const isBlocked =
@@ -212,13 +184,13 @@ export default function Upload() {
 
   return (
     <Sidebar>
-      <div className="max-w-2xl mx-auto space-y-6">
+      <div className="max-w-2xl mx-auto space-y-5 sm:space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold mb-2">
+          <h1 className="text-xl sm:text-2xl font-semibold mb-1.5 sm:mb-2">
             Upload Resource
           </h1>
 
-          <p className="text-muted-foreground">
+          <p className="text-sm sm:text-base text-muted-foreground">
             Share your academic materials with fellow IIUM students
           </p>
         </div>
@@ -226,7 +198,7 @@ export default function Upload() {
         {scanResult ? (
           <section
             aria-live="polite"
-            className={`bg-card border rounded-lg p-6 shadow-sm ${
+            className={`bg-card border rounded-lg p-4 sm:p-6 shadow-sm ${
               isMalicious
                 ? "border-red-300"
                 : isSuspicious
@@ -302,7 +274,7 @@ export default function Upload() {
                     File scanned
                   </dt>
                   <dd className="mt-1 break-all font-medium">
-                    {selectedFile?.name || "Selected file"}
+                    {selectedFile?.name || activeFileInfo?.name || "Selected file"}
                   </dd>
                 </div>
 
@@ -311,8 +283,8 @@ export default function Upload() {
                     File size
                   </dt>
                   <dd className="mt-1 font-medium">
-                    {selectedFile
-                      ? `${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB`
+                    {(selectedFile || activeFileInfo)
+                      ? `${((selectedFile || activeFileInfo).size / (1024 * 1024)).toFixed(2)} MB`
                       : "Unavailable"}
                   </dd>
                 </div>
@@ -440,20 +412,34 @@ export default function Upload() {
                   Upload another document
                 </Button>
               ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => navigate("/profile")}
-                >
-                  View my resources
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => {
+                      resetScan();
+                      navigate("/profile");
+                    }}
+                  >
+                    View my resources
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1"
+                    onClick={resetScan}
+                  >
+                    <UploadIcon className="mr-2 h-4 w-4" />
+                    Upload another
+                  </Button>
+                </>
               )}
             </div>
           </section>
         ) : (
-          <div className="bg-card border border-border rounded-lg p-6 shadow-sm">
-            <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="bg-card border border-border rounded-lg p-4 sm:p-6 shadow-sm">
+            <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
 
               {/* Resource Title */}
               <div className="space-y-2">
@@ -591,7 +577,7 @@ export default function Upload() {
                     setIsDragging(false);
                   }}
                   onDrop={handleDrop}
-                  className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+                  className={`border-2 border-dashed rounded-lg p-5 sm:p-8 text-center transition-colors ${
                     isUploading
                       ? "opacity-60 cursor-not-allowed"
                       : "cursor-pointer"
@@ -685,7 +671,7 @@ export default function Upload() {
                     onClick={() =>
                       thumbnailInputRef.current?.click()
                     }
-                    className="w-full border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-primary transition-colors disabled:opacity-50"
+                    className="w-full border-2 border-dashed border-border rounded-lg p-4 sm:p-6 text-center hover:border-primary transition-colors disabled:opacity-50"
                   >
                     <UploadIcon className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
 
@@ -817,8 +803,8 @@ export default function Upload() {
                     </p>
 
                     <p className="mt-1">
-                      Please wait while we check and upload your document.
-                      Do not close or refresh this page.
+                      You can browse other pages while we scan and upload
+                      your document. Please do not close or refresh the browser tab.
                     </p>
                   </div>
                 </div>

@@ -70,7 +70,7 @@ export default function AuthLayout({
     const content = authContent[mode] || authContent.signin;
 
     return (
-        <div className="min-h-screen flex flex-col bg-background text-slate-900">
+        <div className="min-h-screen flex flex-col app-workspace-bg text-slate-900">
 
             {/* Navigation */}
             <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-xl">
