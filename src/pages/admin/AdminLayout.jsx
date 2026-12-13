@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { userAuth } from "../../context/AuthContext";
+import WorkspaceBackdrop from "../../components/WorkspaceBackdrop";
+import UploadStatusFloating from "../../components/UploadStatusFloating";
 
 const navItems = [
   {
@@ -198,7 +200,7 @@ export function AdminLayout({ children }) {
   );
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] font-['Instrument_Sans',sans-serif] text-[#142033]">
+    <div className="min-h-screen app-workspace-bg font-['Instrument_Sans',sans-serif] text-[#142033]">
       {/* Desktop Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] lg:block">
         {sidebar}
@@ -250,10 +252,13 @@ export function AdminLayout({ children }) {
         </header>
 
         {/* Page Content */}
-        <main className="min-h-screen px-4 py-6 sm:px-7 sm:py-8 xl:px-10 xl:py-9">
+        <main className="relative isolate min-h-screen px-4 py-6 sm:px-7 sm:py-8 xl:px-10 xl:py-9">
+          <WorkspaceBackdrop />
           {children}
         </main>
       </div>
+
+      <UploadStatusFloating />
     </div>
   );
 }

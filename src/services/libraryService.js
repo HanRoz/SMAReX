@@ -71,3 +71,15 @@ export async function getLibraryResources() {
     })
     .filter(Boolean);
 }
+
+export async function removeFromLibrary(resourceId) {
+  const userId = await getCurrentUserId();
+
+  const { error } = await supabase
+    .from("download_history")
+    .delete()
+    .eq("user_id", userId)
+    .eq("resource_id", resourceId);
+
+  if (error) throw error;
+}

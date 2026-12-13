@@ -78,6 +78,7 @@ export default function Landing() {
         }
 
 .hero-glow {
+  position: relative;
   background:
     radial-gradient(
       ellipse at 15% 20%,
@@ -89,6 +90,20 @@ export default function Landing() {
       rgba(71, 133, 200, 0.12),
       transparent 40%
     );
+}
+
+.hero-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(rgba(0, 53, 128, 0.14) 1px, transparent 1px),
+    linear-gradient(to right, rgba(0, 53, 128, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 53, 128, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px, 56px 56px, 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 20%, transparent 80%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 20%, transparent 80%);
 }
 
 .gradient-text {
@@ -160,8 +175,8 @@ export default function Landing() {
       </nav>
 
       {/* Hero */}
-      <section className="hero-glow relative">
-        <div className="animate-fade-up mx-auto max-w-7xl px-6 py-24 text-center sm:py-28 lg:px-8 lg:py-32">
+      <section className="hero-glow relative overflow-hidden">
+        <div className="relative z-10 animate-fade-up mx-auto max-w-7xl px-6 py-24 text-center sm:py-28 lg:px-8 lg:py-32">
           <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-primary/10 bg-secondary px-4 py-2">
             <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
             <span className="text-xs font-semibold tracking-wide text-primary">
