@@ -51,7 +51,7 @@ async function checkDuplicateFile(sha256) {
   }
 }
 
-async function scanFileWithVirusTotal(file, onProgress) {
+async function scanFileWithVirusTotal(file, onProgress, fields) {
   const maxWaitTime = 10 * 60 * 1000; // 10 minutes
   const retryDelay = 3000;
   const startTime = Date.now();
@@ -67,6 +67,9 @@ async function scanFileWithVirusTotal(file, onProgress) {
   while (Date.now() - startTime < maxWaitTime) {
     const formData = new FormData();
     formData.append("file", file);
+    Object.entries(fields).forEach(
+      ([key, value]) => value && formData.append(key, value),
+    );
 
     // Resume the existing scan instead of submitting again.
     if (resume) {
@@ -101,9 +104,9 @@ async function scanFileWithVirusTotal(file, onProgress) {
 
       const err = new Error(
         serverError?.summary ||
-        serverError?.error ||
-        error.message ||
-        "VirusTotal scan failed.",
+          serverError?.error ||
+          error.message ||
+          "VirusTotal scan failed.",
       );
 
       err.code = "SCAN_UNAVAILABLE";
@@ -259,138 +262,19 @@ export async function uploadResource({
   // Step 2: Check if the file already exists
   await checkDuplicateFile(fileSHA256);
 
-  // Step 3:SECURITY CHECK:
-  // Do not upload anything until VirusTotal confirms a clean scan.
-  const scanResult = await scanFileWithVirusTotal(file, onScanProgress);
+  // Step 3: Scan the file with VirusTotal
+  const scanResult = await scanFileWithVirusTotal(file, onScanProgress, {
+    title,
+    description,
+    kulliyyah,
+    subjectCode,
+    tags,
+    thumbnail,
+  });
+  if (!scanResult.resource) throw new Error("The file was not saved.");
 
-  if (scanResult.allowed !== true) {
-    throw new Error("The file has not passed the security scan.");
-  }
-
-  console.log("Security scan passed. Starting Supabase upload.");
-
-  // Generate unique resource ID.
-  const resourceId = crypto.randomUUID();
-
-  const filePath = `${user.id}/documents/${resourceId}${DOCUMENT_TYPES[file.type]}`;
-
-  const thumbnailPath = thumbnail
-    ? `${user.id}/thumbnails/${resourceId}${IMAGE_TYPES[thumbnail.type]}`
-    : null;
-
-  let fileUploaded = false;
-  let thumbnailUploaded = false;
-
-  try {
-    // Upload document to Supabase Storage.
-    const { error: fileError } = await supabase.storage
-      .from("resources")
-      .upload(filePath, file, {
-        contentType: file.type,
-        upsert: false,
-      });
-
-    if (fileError) throw fileError;
-
-    fileUploaded = true;
-
-    // Upload thumbnail if provided.
-    if (thumbnail && thumbnailPath) {
-      const { error: imageError } = await supabase.storage
-        .from("thumbnails")
-        .upload(thumbnailPath, thumbnail, {
-          contentType: thumbnail.type,
-          upsert: false,
-        });
-
-      if (imageError) throw imageError;
-
-      thumbnailUploaded = true;
-    }
-
-    // Insert resource metadata into database.
-    const { data, error: databaseError } = await supabase
-      .from("resources")
-      .insert({
-        id: resourceId,
-        uploader_id: user.id,
-        title: title.trim(),
-        description: description.trim(),
-        kulliyyah: kulliyyah.trim(),
-        subject_code: subjectCode.trim(),
-        tags: (tags || "")
-          .split(",")
-          .map((tag) => tag.trim())
-          .filter(Boolean),
-        file_path: filePath,
-        file_name: file.name,
-        file_type: file.type,
-        file_size: file.size,
-        thumbnail_path: thumbnailPath,
-        security_status: "safe",
-
-        // // Security metadata
-        // file_sha256: scanResult.sha256,
-        // vt_report_url: scanResult.reportUrl,
-        // vt_scanned_at: new Date().toISOString(),
-        // Security metadata
-        file_sha256: scanResult.sha256,
-        vt_report_url: scanResult.reportUrl,
-        vt_scanned_at: new Date().toISOString(),
-
-        // Detailed security metadata
-        vt_scan_stats: scanResult.scanStats ?? null,
-        file_signature_validated:
-          scanResult.fileSignatureValidated ?? null,
-      })
-      .select()
-      .single();
-
-    if (databaseError) {
-      if (databaseError.code === "23505") {
-        throw new Error(
-          "Upload rejected: This material already exists in SMAReX."
-        );
-      }
-
-      throw databaseError;
-    }
-
-    console.log("Resource uploaded successfully:", resourceId);
-
-    return {
-      ...data,
-      virusTotal: scanResult,
-    };
-  } catch (error) {
-    console.error("Resource upload failed:", error);
-
-    // Remove thumbnail if it was uploaded.
-    if (thumbnailUploaded && thumbnailPath) {
-      const { error: cleanupError } = await supabase.storage
-        .from("thumbnails")
-        .remove([thumbnailPath]);
-
-      if (cleanupError) {
-        console.error("Thumbnail cleanup failed:", cleanupError);
-      }
-    }
-
-    // Remove document if it was uploaded.
-    if (fileUploaded) {
-      const { error: cleanupError } = await supabase.storage
-        .from("resources")
-        .remove([filePath]);
-
-      if (cleanupError) {
-        console.error("Document cleanup failed:", cleanupError);
-      }
-    }
-
-    throw error;
-  }
+  return { ...scanResult.resource, virusTotal: scanResult };
 }
-
 /**
  * Get resources uploaded by the current user.
  */
