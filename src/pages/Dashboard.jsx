@@ -197,10 +197,10 @@ export default function Dashboard() {
           return updated;
         });
 
-        toast.success("Download started and added to your Library");
+        toast.success("Download started and added to your Download History");
       } catch (err) {
         console.error("Download history error:", err);
-        toast.warning("Download started, but Library history was not updated");
+        toast.warning("Download started, but Download History was not updated");
       }
     });
 

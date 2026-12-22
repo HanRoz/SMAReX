@@ -63,7 +63,7 @@ export function Sidebar({ children }) {
     {
       path: '/library',
       icon: Library,
-      label: 'Library'
+      label: 'Download History'
     },
     {
       path: '/saved',

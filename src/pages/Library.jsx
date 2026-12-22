@@ -68,7 +68,7 @@ export default function Library() {
         }
       } catch (err) {
         if (active) {
-          setError(err.message || "Failed to load your Library.");
+          setError(err.message || "Failed to load your Download History.");
         }
       } finally {
         if (active) {
@@ -113,7 +113,7 @@ export default function Library() {
         previous.filter((resource) => resource.id !== resourceId)
       );
 
-      toast.success("Removed from library");
+      toast.success("Removed from Download History");
     } catch (err) {
       toast.error(err.message || "Failed to remove resource");
     } finally {
@@ -148,7 +148,7 @@ export default function Library() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-semibold mb-2">
-              My Library
+              Download History
             </h1>
 
             <p className="text-muted-foreground">
@@ -244,13 +244,13 @@ export default function Library() {
                   </div>
                 </Link>
 
-                {/* Remove from Library */}
+              {/* Remove from Download History */}
                 <div className="border-t border-border p-3 flex justify-end">
                   <button
                     type="button"
                     onClick={() => {
                       const confirmed = window.confirm(
-                        `Are you sure you want to remove "${resource.title}" from your library?`
+                        `Are you sure you want to remove "${resource.title}" from your download history?`
                       );
 
                       if (!confirmed) return;
@@ -263,7 +263,7 @@ export default function Library() {
                     <Trash2 className="w-4 h-4" />
                     {removingId === resource.id
                       ? "Removing..."
-                      : "Remove from Library"}
+                      : "Remove from History"}
                   </button>
                 </div>
               </div>
