@@ -104,9 +104,9 @@ async function scanFileWithVirusTotal(file, onProgress, fields) {
 
       const err = new Error(
         serverError?.summary ||
-          serverError?.error ||
-          error.message ||
-          "VirusTotal scan failed.",
+        serverError?.error ||
+        error.message ||
+        "VirusTotal scan failed.",
       );
 
       err.code = "SCAN_UNAVAILABLE";
@@ -262,15 +262,54 @@ export async function uploadResource({
   // Step 2: Check if the file already exists
   await checkDuplicateFile(fileSHA256);
 
+  // // Step 3: Scan the file with VirusTotal
+  // const scanResult = await scanFileWithVirusTotal(file, onScanProgress, {
+  //   title,
+  //   description,
+  //   kulliyyah,
+  //   subjectCode,
+  //   tags,
+  //   thumbnail,
+  // });
+
   // Step 3: Scan the file with VirusTotal
-  const scanResult = await scanFileWithVirusTotal(file, onScanProgress, {
-    title,
-    description,
-    kulliyyah,
-    subjectCode,
-    tags,
-    thumbnail,
-  });
+  const scanStartTime = performance.now();
+
+  let scanResult;
+  let scanOutcome = "Unknown";
+
+  try {
+    scanResult = await scanFileWithVirusTotal(file, onScanProgress, {
+      title,
+      description,
+      kulliyyah,
+      subjectCode,
+      tags,
+      thumbnail,
+    });
+
+    scanOutcome = scanResult.resource
+      ? "Success"
+      : "Resource not saved";
+
+  } catch (error) {
+    scanOutcome = error.code || "Error";
+    throw error;
+
+  } finally {
+    const scanDuration =
+      (performance.now() - scanStartTime) / 1000;
+
+    console.log("[BENCHMARK] Security validation workflow");
+
+    console.table({
+      fileName: file.name,
+      fileSizeMB: (file.size / (1024 * 1024)).toFixed(2),
+      durationSeconds: scanDuration.toFixed(2),
+      outcome: scanOutcome,
+    });
+  }
+  
   if (!scanResult.resource) throw new Error("The file was not saved.");
 
   return { ...scanResult.resource, virusTotal: scanResult };

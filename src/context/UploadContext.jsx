@@ -28,6 +28,9 @@ export function UploadContextProvider({ children }) {
     uploadingRef.current = true;
     const file = payload.file;
 
+    const uploadStartTime = performance.now();
+    let uploadOutcome = "Unknown";
+
     setState({
       status: "uploading",
       isUploading: true,
@@ -63,8 +66,11 @@ export function UploadContextProvider({ children }) {
       }));
 
       toast.success("Resource uploaded successfully!");
+      uploadOutcome = "Success";
       return resource;
     } catch (error) {
+      uploadOutcome = error.code || "Error";
+
       console.error("Upload failed:", error);
 
       if (error.details) {
@@ -95,6 +101,20 @@ export function UploadContextProvider({ children }) {
 
       return null;
     } finally {
+      const uploadDuration =
+        (performance.now() - uploadStartTime) / 1000;
+
+      console.log("[BENCHMARK] Total upload processing");
+
+      console.table({
+        fileName: file?.name,
+        fileSizeMB: file
+          ? (file.size / (1024 * 1024)).toFixed(2)
+          : "N/A",
+        durationSeconds: uploadDuration.toFixed(2),
+        outcome: uploadOutcome,
+      });
+
       uploadingRef.current = false;
     }
   }, []);
